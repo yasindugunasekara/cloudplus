@@ -13,26 +13,16 @@ export async function POST(request) {
       );
     }
 
-    let data;
-    try {
-      const res = await fetch(`${BASE_URL}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
-      });
+    const res = await fetch(`${BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
 
-      if (!res.ok) {
-        throw new Error("Refresh failed");
-      }
-      data = await res.json();
-    } catch (err) {
-      // Mock fallback if backend is not running
-      console.warn("Backend not reachable. Simulating refresh for testing.");
-      data = {
-        accessToken: "mock-access-token-refreshed-" + Date.now(),
-        refreshToken: "mock-refresh-token-refreshed-" + Date.now(),
-      };
+    if (!res.ok) {
+      throw new Error("Refresh failed");
     }
+    const data = await res.json();
 
     const response = NextResponse.json({ success: true });
 

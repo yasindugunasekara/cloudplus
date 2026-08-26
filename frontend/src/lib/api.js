@@ -62,8 +62,7 @@ export async function loginUser(email, password) {
 }
 
 export async function registerUser(name, email, password) {
-  // Using the new proxy for registration
-  const res = await fetch(`/api/proxy/auth/register`, {
+  const res = await fetch(`/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, email, password }),
@@ -75,8 +74,7 @@ export async function registerUser(name, email, password) {
   }
 
   const data = await res.json();
-  // Registration usually returns tokens too, so we'd need to log them in,
-  // but let's assume they redirect to login or we call login manually.
+  if (data.user) setUser(data.user);
   return data;
 }
 
