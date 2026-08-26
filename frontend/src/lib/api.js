@@ -1,18 +1,14 @@
-import { getAccessToken, getRefreshToken, setTokens, clearAuth } from "./auth";
-
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+import { getUser, setUser, clearAuth } from "./auth";
 
 // ─── Fetch wrapper ──────────────────────────────────────────────────────────
 
 async function apiFetch(endpoint, options = {}) {
-  const token = getAccessToken();
   const headers = {
     "Content-Type": "application/json",
-    ...(token && { Authorization: `Bearer ${token}` }),
     ...options.headers,
   };
 
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
+  const res = await fetch(`/api/proxy${endpoint}`, {
     ...options,
     headers,
   });
@@ -21,10 +17,8 @@ async function apiFetch(endpoint, options = {}) {
   if (res.status === 401) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      // Retry with new token
-      const newToken = getAccessToken();
-      headers.Authorization = `Bearer ${newToken}`;
-      return fetch(`${BASE_URL}${endpoint}`, { ...options, headers });
+      // Retry request (cookies automatically attached)
+      return fetch(`/api/proxy${endpoint}`, { ...options, headers });
     } else {
       clearAuth();
       if (typeof window !== "undefined") {
@@ -39,20 +33,10 @@ async function apiFetch(endpoint, options = {}) {
 
 async function refreshAccessToken() {
   try {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) return false;
-
-    const res = await fetch(`${BASE_URL}/auth/refresh`, {
+    const res = await fetch(`/api/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
     });
-
-    if (!res.ok) return false;
-
-    const data = await res.json();
-    setTokens(data.accessToken, data.refreshToken);
-    return true;
+    return res.ok;
   } catch {
     return false;
   }
@@ -61,59 +45,44 @@ async function refreshAccessToken() {
 // ─── Auth API ───────────────────────────────────────────────────────────────
 
 export async function loginUser(email, password) {
-  try {
-    const res = await fetch(`${BASE_URL}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
+  const res = await fetch(`/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || "Login failed");
-    }
-
-    return await res.json();
-  } catch (err) {
-    // If backend is not running, simulate successful login for testing
-    if (err.message === "Failed to fetch" || err.message.includes("NetworkError") || err.name === "TypeError") {
-      console.warn("Backend not reachable. Simulating login for testing.");
-      return {
-        accessToken: "mock-access-token",
-        refreshToken: "mock-refresh-token",
-        user: { id: "1", email, name: "Test User" }
-      };
-    }
-    throw err;
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Login failed");
   }
+
+  const data = await res.json();
+  if (data.user) setUser(data.user);
+  return data;
 }
 
 export async function registerUser(name, email, password) {
-  try {
-    const res = await fetch(`${BASE_URL}/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
-    });
+  // Using the new proxy for registration
+  const res = await fetch(`/api/proxy/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+  });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || "Registration failed");
-    }
-
-    return await res.json();
-  } catch (err) {
-    // If backend is not running, simulate successful registration for testing
-    if (err.message === "Failed to fetch" || err.message.includes("NetworkError") || err.name === "TypeError") {
-      console.warn("Backend not reachable. Simulating registration for testing.");
-      return {
-        accessToken: "mock-access-token",
-        refreshToken: "mock-refresh-token",
-        user: { id: "1", email, name }
-      };
-    }
-    throw err;
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Registration failed");
   }
+
+  const data = await res.json();
+  // Registration usually returns tokens too, so we'd need to log them in,
+  // but let's assume they redirect to login or we call login manually.
+  return data;
+}
+
+export async function logoutUser() {
+  await fetch(`/api/auth/logout`, { method: "POST" });
+  clearAuth();
 }
 
 // ─── Servers API ────────────────────────────────────────────────────────────

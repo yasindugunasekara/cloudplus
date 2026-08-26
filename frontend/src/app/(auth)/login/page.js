@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Activity, Eye, EyeOff, ArrowRight, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui";
 import { loginUser } from "@/lib/api";
-import { setTokens, setUser } from "@/lib/auth";
+import { setUser } from "@/lib/auth";
 import { testCredentials } from "@/data/testCredentials";
 
 export default function LoginPage() {
@@ -24,7 +24,7 @@ export default function LoginPage() {
 
     try {
       const data = await loginUser(email, password);
-      setTokens(data.accessToken, data.refreshToken);
+      // setTokens is no longer needed since HttpOnly cookies are set automatically
       if (data.user) setUser(data.user);
       router.push("/dashboard");
     } catch (err) {
