@@ -24,7 +24,7 @@ function FeatureCard({ icon: Icon, title, description }) {
       <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500/20 to-orange-600/10 flex items-center justify-center mb-4 border border-orange-500/20 group-hover:border-orange-500/40 transition-colors duration-300">
         <Icon className="w-6 h-6 text-orange-400" />
       </div>
-      <h3 className="text-lg font-semibold text-foreground mb-2">{title}</h3>
+      <h3 className="text-lg font-bold text-foreground mb-2">{title}</h3>
       <p className="text-sm text-muted leading-relaxed">{description}</p>
     </div>
   );
@@ -40,7 +40,7 @@ function StepCard({ number, title, description, code }) {
         <div className="w-px h-full bg-gradient-to-b from-orange-500/30 to-transparent mt-3" />
       </div>
       <div className="pb-10 sm:pb-12 min-w-0 flex-1">
-        <h3 className="text-base sm:text-lg font-semibold text-foreground mb-2">{title}</h3>
+        <h3 className="text-base sm:text-lg font-bold text-foreground mb-2">{title}</h3>
         <p className="text-xs sm:text-sm text-muted leading-relaxed mb-4">{description}</p>
         {code && (
           <div className="code-block p-3 sm:p-4 text-[11px] sm:text-sm overflow-x-auto">
@@ -69,17 +69,14 @@ export default function LandingPage() {
       <Navbar />
 
       {/* ─── Hero ──────────────────────────────────────────────────────── */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative min-h-screen flex flex-col justify-center pt-24 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
         {/* Background orbs */}
         <div className="absolute top-20 left-1/4 w-64 sm:w-96 h-64 sm:h-96 bg-orange-500/5 rounded-full blur-3xl animate-float pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-52 sm:w-80 h-52 sm:h-80 bg-orange-600/5 rounded-full blur-3xl animate-float pointer-events-none" style={{ animationDelay: "3s" }} />
 
         <div className="max-w-5xl mx-auto text-center relative z-10">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-medium mb-8 animate-fade-in">
-            <Activity className="w-3.5 h-3.5" />
-            Real-time EC2 Monitoring
-          </div>
+          
+          
 
           <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.1] mb-6 animate-slide-up">
             Monitor Your EC2
@@ -107,9 +104,11 @@ export default function LandingPage() {
             </a>
           </div>
         </div>
+      </section>
 
-        {/* Hero Metric Preview */}
-        <div className="max-w-4xl mx-auto mt-16 animate-slide-up" style={{ animationDelay: "0.3s" }}>
+      {/* ─── Hero Metric Preview ────────────────────────────────────────── */}
+      <section className="relative pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto animate-slide-up" style={{ animationDelay: "0.3s" }}>
           <div className="glass rounded-2xl p-6 sm:p-8 glow-orange">
             <div className="flex items-center gap-3 mb-6">
               <div className="flex gap-1.5">

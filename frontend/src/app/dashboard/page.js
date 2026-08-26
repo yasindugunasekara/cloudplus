@@ -17,6 +17,26 @@ import {
 import { Button, Input } from "@/components/ui";
 import ServerWidget from "@/components/ServerWidget";
 
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import DOMPurify from "dompurify";
+
+// ─── Validation Schema ──────────────────────────────────────────────────────
+const serverSchema = z.object({
+  name: z.string().min(3, "Server name must be at least 3 characters").max(50, "Server name too long"),
+  ip: z.string().min(1, "IP address or host is required").refine(
+    (val) => {
+      // Basic validation for IP or domain
+      const ipRegex = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
+      const domainRegex = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      return ipRegex.test(val) || domainRegex.test(val);
+    },
+    { message: "Must be a valid IP address or domain" }
+  ),
+  region: z.string().min(1, "Region is required"),
+});
+
 // ─── Mock Data ──────────────────────────────────────────────────────────────
 // This simulates the API response. Replace with useServers() hook when backend is ready.
 const MOCK_SERVERS = [
@@ -80,11 +100,18 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
-  // Add Server form state
-  const [newServer, setNewServer] = useState({
-    name: "",
-    ip: "",
-    region: "us-east-1",
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(serverSchema),
+    defaultValues: {
+      name: "",
+      ip: "",
+      region: "us-east-1",
+    },
   });
 
   const filteredServers = servers.filter(
@@ -97,15 +124,21 @@ export default function DashboardPage() {
   const onlineCount = servers.filter((s) => s.status === "online").length;
   const warningCount = servers.filter((s) => s.status === "warning").length;
   const offlineCount = servers.filter((s) => s.status === "offline").length;
-  const avgCpu = Math.round(servers.reduce((acc, s) => acc + s.cpu, 0) / servers.length);
-  const avgMemory = Math.round(servers.reduce((acc, s) => acc + s.memory, 0) / servers.length);
+  const avgCpu = Math.round(servers.reduce((acc, s) => acc + s.cpu, 0) / (servers.length || 1));
+  const avgMemory = Math.round(servers.reduce((acc, s) => acc + s.memory, 0) / (servers.length || 1));
 
-  function handleAddServer(e) {
-    e.preventDefault();
+  function onSubmit(data) {
+    // Sanitize inputs to prevent XSS
+    const sanitizedData = {
+      name: DOMPurify.sanitize(data.name),
+      ip: DOMPurify.sanitize(data.ip),
+      region: DOMPurify.sanitize(data.region),
+    };
+
     const server = {
       id: Date.now().toString(),
-      ...newServer,
-      host: `ec2-${newServer.ip.replace(/\./g, "-")}.compute.amazonaws.com`,
+      ...sanitizedData,
+      host: `ec2-${sanitizedData.ip.replace(/\./g, "-")}.compute.amazonaws.com`,
       status: "online",
       cpu: Math.floor(Math.random() * 60) + 10,
       memory: Math.floor(Math.random() * 50) + 30,
@@ -113,8 +146,9 @@ export default function DashboardPage() {
       uptime: "Just now",
       uptimePercent: 100,
     };
+    
     setServers((prev) => [server, ...prev]);
-    setNewServer({ name: "", ip: "", region: "us-east-1" });
+    reset();
     setShowAddModal(false);
   }
 
@@ -286,58 +320,61 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleAddServer} className="space-y-5">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               <div className="space-y-1.5">
-                <label htmlFor="serverName" className="block text-sm font-medium text-foreground/80">
+                <label htmlFor="name" className="block text-sm font-medium text-foreground/80">
                   Server Name
                 </label>
                 <div className="relative">
                   <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/50" />
                   <input
-                    id="serverName"
+                    id="name"
                     type="text"
                     placeholder="e.g., web-prod-02"
-                    value={newServer.name}
-                    onChange={(e) =>
-                      setNewServer({ ...newServer, name: e.target.value })
-                    }
-                    required
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-border rounded-xl text-foreground placeholder:text-muted/50 focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition-all duration-200 text-sm"
+                    {...register("name")}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white/5 border rounded-xl text-foreground placeholder:text-muted/50 focus:ring-2 transition-all duration-200 text-sm ${
+                      errors.name
+                        ? "border-red-500/50 focus:border-red-500/50 focus:ring-red-500/20"
+                        : "border-border focus:border-orange-500/50 focus:ring-orange-500/20"
+                    }`}
                   />
                 </div>
+                {errors.name && <p className="text-xs text-red-400 mt-1">{errors.name.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="serverIp" className="block text-sm font-medium text-foreground/80">
+                <label htmlFor="ip" className="block text-sm font-medium text-foreground/80">
                   IP Address / Host
                 </label>
                 <div className="relative">
                   <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/50" />
                   <input
-                    id="serverIp"
+                    id="ip"
                     type="text"
                     placeholder="e.g., 54.210.32.105"
-                    value={newServer.ip}
-                    onChange={(e) =>
-                      setNewServer({ ...newServer, ip: e.target.value })
-                    }
-                    required
-                    className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-border rounded-xl text-foreground placeholder:text-muted/50 focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition-all duration-200 text-sm"
+                    {...register("ip")}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-white/5 border rounded-xl text-foreground placeholder:text-muted/50 focus:ring-2 transition-all duration-200 text-sm ${
+                      errors.ip
+                        ? "border-red-500/50 focus:border-red-500/50 focus:ring-red-500/20"
+                        : "border-border focus:border-orange-500/50 focus:ring-orange-500/20"
+                    }`}
                   />
                 </div>
+                {errors.ip && <p className="text-xs text-red-400 mt-1">{errors.ip.message}</p>}
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="serverRegion" className="block text-sm font-medium text-foreground/80">
+                <label htmlFor="region" className="block text-sm font-medium text-foreground/80">
                   AWS Region
                 </label>
                 <select
-                  id="serverRegion"
-                  value={newServer.region}
-                  onChange={(e) =>
-                    setNewServer({ ...newServer, region: e.target.value })
-                  }
-                  className="w-full px-4 py-2.5 bg-white/5 border border-border rounded-xl text-foreground focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 transition-all duration-200 text-sm appearance-none cursor-pointer"
+                  id="region"
+                  {...register("region")}
+                  className={`w-full px-4 py-2.5 bg-white/5 border rounded-xl text-foreground focus:ring-2 transition-all duration-200 text-sm appearance-none cursor-pointer ${
+                    errors.region
+                      ? "border-red-500/50 focus:border-red-500/50 focus:ring-red-500/20"
+                      : "border-border focus:border-orange-500/50 focus:ring-orange-500/20"
+                  }`}
                 >
                   <option value="us-east-1">US East (N. Virginia)</option>
                   <option value="us-west-2">US West (Oregon)</option>
@@ -347,6 +384,7 @@ export default function DashboardPage() {
                   <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
                   <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
                 </select>
+                {errors.region && <p className="text-xs text-red-400 mt-1">{errors.region.message}</p>}
               </div>
 
               <div className="code-block p-4 text-xs">

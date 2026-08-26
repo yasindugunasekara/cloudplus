@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, LogOut, LayoutDashboard, Server, Menu, X } from "lucide-react";
+import { Activity, LogOut, LayoutDashboard, Menu, X, Sun, Moon } from "lucide-react";
 import { useState } from "react";
 import { clearAuth, isAuthenticated } from "@/lib/auth";
+import { useTheme } from "@/providers/ThemeProvider";
 
 export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const authed = isAuthenticated();
+  const { theme, toggleTheme } = useTheme();
 
   const isDashboard = pathname?.startsWith("/dashboard");
 
@@ -61,6 +63,19 @@ export default function Navbar() {
 
           {/* Right Actions */}
           <div className="hidden md:flex items-center gap-3">
+            {/* Theme Toggle — dev style */}
+            <button
+              onClick={toggleTheme}
+              className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-mono text-muted hover:text-foreground hover:border-orange-500/40 transition-all duration-300 cursor-pointer group"
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              <span className="relative w-4 h-4">
+                <Sun className={`w-4 h-4 absolute inset-0 text-orange-400 transition-all duration-300 ${theme === "light" ? "opacity-100 rotate-0 scale-100" : "opacity-0 rotate-90 scale-0"}`} />
+                <Moon className={`w-4 h-4 absolute inset-0 text-orange-400 transition-all duration-300 ${theme === "dark" ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-0"}`} />
+              </span>
+              <span className="hidden sm:inline">{theme === "dark" ? "dark" : "light"}</span>
+            </button>
+
             {authed ? (
               <>
                 {!isDashboard && (
@@ -97,13 +112,25 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            className="md:hidden p-2 text-muted hover:text-foreground transition-colors cursor-pointer"
-            onClick={() => setMobileOpen(!mobileOpen)}
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          {/* Mobile: theme toggle + menu */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg border border-border text-muted hover:text-foreground hover:border-orange-500/40 transition-all duration-300 cursor-pointer"
+              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              <span className="relative w-4 h-4 block">
+                <Sun className={`w-4 h-4 absolute inset-0 text-orange-400 transition-all duration-300 ${theme === "light" ? "opacity-100 rotate-0 scale-100" : "opacity-0 rotate-90 scale-0"}`} />
+                <Moon className={`w-4 h-4 absolute inset-0 text-orange-400 transition-all duration-300 ${theme === "dark" ? "opacity-100 rotate-0 scale-100" : "opacity-0 -rotate-90 scale-0"}`} />
+              </span>
+            </button>
+            <button
+              className="p-2 text-muted hover:text-foreground transition-colors cursor-pointer"
+              onClick={() => setMobileOpen(!mobileOpen)}
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </div>
 

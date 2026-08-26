@@ -7,11 +7,12 @@ import { Activity, Eye, EyeOff, ArrowRight, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui";
 import { loginUser } from "@/lib/api";
 import { setTokens, setUser } from "@/lib/auth";
+import { testCredentials } from "@/data/testCredentials";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState(testCredentials.email);
+  const [password, setPassword] = useState(testCredentials.password);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
